@@ -1,0 +1,142 @@
+version: "3.9"
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: loan-genius-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: loan_genius_auth
+    ports:
+      - 3306:3306
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      retries: 5
+
+  redis:
+    image: redis:7.2
+    container_name: loan-genius-redis
+    ports:
+      - 6379:6379
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:8.6.0
+    hostname: zookeeper
+    container_name: loan-genius-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - 2181:2181
+
+  kafka:
+    image: confluentinc/cp-kafka:8.6.0
+    container_name: loan-genius-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - 9092:9092
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+  solr:
+    image: solr:9.8
+    container_name: loan-genius-solr
+    ports:
+      - 8983:8983
+    command: ["solr-precreate", "loans"]
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    container_name: loan-genius-auth-service
+    ports:
+      - 8081:8081
+    depends_on:
+      - mysql
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: loan-genius-api-gateway
+    ports:
+      - 8080:8080
+    depends_on:
+      - auth-service
+      - loan-service
+      - document-service
+      - ai-service
+      - notification-service
+      - search-service
+
+  loan-service:
+    build:
+      context: .
+      dockerfile: loan-service/Dockerfile
+    container_name: loan-genius-loan-service
+    ports:
+      - 8082:8082
+    depends_on:
+      - mysql
+      - kafka
+      - redis
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+
+  document-service:
+    build:
+      context: .
+      dockerfile: document-service/Dockerfile
+    container_name: loan-genius-document-service
+    ports:
+      - 8083:8083
+    depends_on:
+      - mysql
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+
+  ai-service:
+    build:
+      context: .
+      dockerfile: ai-service/Dockerfile
+    container_name: loan-genius-ai-service
+    ports:
+      - 8084:8084
+    depends_on:
+      - api-gateway
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    container_name: loan-genius-notification-service
+    ports:
+      - 8085:8085
+    depends_on:
+      - kafka
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+
+  search-service:
+    build:
+      context: .
+      dockerfile: search-service/Dockerfile
+    container_name: loan-genius-search-service
+    ports:
+      - 8086:8086
+    depends_on:
+      - solr
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+
+volumes:
+  mysql-data:

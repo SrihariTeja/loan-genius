@@ -1,0 +1,14 @@
+server:
+  port: 8084
+spring:
+  main:
+    allow-bean-definition-overriding: true
+gemini:
+  api:
+    url: http://localhost:8090/v1/predict
+    key: sample-gemini-key-for-loangenius
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

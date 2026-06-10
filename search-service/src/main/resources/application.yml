@@ -1,0 +1,9 @@
+server:
+  port: 8086
+solr:
+  url: http://localhost:8983/solr/loans
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

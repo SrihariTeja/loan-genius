@@ -1,0 +1,124 @@
+openapi: 3.0.3
+info:
+  title: LoanGenius AI Platform API
+  description: Unified API documentation for LoanGenius microservices.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/auth/login:
+    post:
+      summary: Authenticate user and receive JWT token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "200":
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  username:
+                    type: string
+  /api/loans:
+    post:
+      summary: Submit a new loan application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                borrower:
+                  type: string
+                amount:
+                  type: number
+                termMonths:
+                  type: integer
+      responses:
+        "200":
+          description: Loan created
+    get:
+      summary: Get a loan application by id
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Loan details
+  /api/documents:
+    post:
+      summary: Register document metadata for a loan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                loanReference:
+                  type: string
+                fileName:
+                  type: string
+                contentType:
+                  type: string
+      responses:
+        "200":
+          description: Document registered
+    get:
+      summary: Search document metadata by loan reference
+      parameters:
+        - in: query
+          name: loanReference
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Document metadata results
+  /api/ai/insights:
+    post:
+      summary: Request AI insights from Gemini
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                prompt:
+                  type: string
+      responses:
+        "200":
+          description: AI response
+  /api/notifications:
+    get:
+      summary: Retrieve processed notification events
+      responses:
+        "200":
+          description: Notification event list
+  /api/search:
+    get:
+      summary: Search indexed loan data
+      parameters:
+        - in: query
+          name: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Search results
